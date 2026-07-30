@@ -139,7 +139,7 @@ See `CLAUDE.md` for detailed coding conventions and workflow.
 - Write tests alongside code, not after
 - 70%+ coverage on `workflow` and `ai` packages
 
-## Module Tiers
+<!--## Module Tiers
 
 ### Tier 1 (Core - MUST BUILD)
 1. Auth & RBAC
@@ -156,7 +156,7 @@ See `CLAUDE.md` for detailed coding conventions and workflow.
 ### Tier 3 (Stretch goals)
 9. Kissflow Integration
 10. Workflow Marketplace
-11. AI Chat Assistant
+11. AI Chat Assistant -->
 
 ## API Documentation
 
