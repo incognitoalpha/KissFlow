@@ -1,0 +1,53 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+  flyway:
+    enabled: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
+ibpa:
+  jwt:
+    secret: test-secret-key-for-unit-tests-minimum-256-bits-aaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    access-token-expiry-minutes: 15
+    refresh-token-expiry-days: 7
+
+  ai:
+    provider: openai
+    openai:
+      api-key: test-key
+      model: gpt-4-turbo-preview
+
+  cors:
+    allowed-origins: http://localhost:5173
+
+management:
+  health:
+    mail:
+      enabled: false
+
+logging:
+  level:
+    com.ibpa: INFO
+    org.springframework.security: WARN
