@@ -2,6 +2,18 @@
 
 A workflow automation platform where users describe business processes in plain English, get visual workflows generated automatically, and monitor execution through analytics and audit trails.
 
+## Features
+
+- **Auth & RBAC:** JWT access/refresh tokens (single-use refresh rotation), ADMIN / EDITOR / VIEWER roles
+- **Workflow editor:** React Flow canvas with task, approval, and decision nodes
+- **Workflow engine:** publish definitions, start instances, advance nodes, auto-assigned approval/task steps
+- **AI workflow generation:** natural-language prompt → validated workflow JSON (one retry on invalid output)
+- **AI chat assistant:** answers questions using recent instances and overdue tasks
+- **SLA & tasks:** task inbox with approve/reject, SLA deadlines, breach detection, in-app + email notifications
+- **Analytics & audit:** per-workflow metrics dashboards and entity audit trail
+- **Marketplace & Kissflow export:** clone published templates and export definitions to Kissflow format (feature flag)
+- **Multi-provider AI:** OpenAI, Gemini, or Grok selected via `AI_PROVIDER`
+
 ## Architecture
 
 **Modular Monolith** - Single Spring Boot deployable with strict package boundaries, designed for potential service extraction.
@@ -25,11 +37,11 @@ This project needs reliable task-queue delivery (SLA checks, notifications), not
 ### Backend
 - Java 17, Spring Boot 3.2
 - PostgreSQL 16 (with JSONB for workflow definitions)
-- Redis (caching, sessions)
-- RabbitMQ (async jobs)
-- JWT + OAuth2 authentication
+- RabbitMQ (async SLA/notification jobs)
+- Redis 7 (provisioned in Docker Compose for future caching; not required at runtime yet)
+- JWT authentication (OAuth2 Google config present but login flow not implemented yet)
 - Flyway (migrations)
-- Testcontainers (integration tests)
+- Spring Test + Mockito + H2 test profile (Testcontainers dependency present)
 
 ### Frontend
 - React 18 + TypeScript
@@ -39,13 +51,13 @@ This project needs reliable task-queue delivery (SLA checks, notifications), not
 - Zustand (local state)
 
 ### AI Integration
-- OpenAI, Gemini, or Grok for NL → workflow generation
-- Structured JSON-mode output with validation
+- OpenAI, Gemini, or Grok for NL → workflow generation + analytics chat
+- Selected with `AI_PROVIDER=openai|gemini|grok`; per-provider key/model/URL env vars (see `.env.example`)
+- JSON-mode output where supported, with graph validation and one retry; provider errors return 502
 
 ### Infrastructure
-- Docker Compose (local dev)
-- Prometheus + Grafana (metrics)
-- Kubernetes (deployment target)
+- Docker Compose (Postgres, Redis, RabbitMQ, backend, frontend)
+- Spring Boot Actuator + Micrometer Prometheus metrics endpoint (`/actuator/prometheus`; no bundled Grafana/K8s manifests)
 
 ## Getting Started
 
@@ -61,13 +73,14 @@ This project needs reliable task-queue delivery (SLA checks, notifications), not
 cp .env.example .env
 # Edit .env with AI_PROVIDER and the matching OpenAI/Gemini/Grok API key
 ```
+Docker Compose reads `.env` automatically. When running the backend directly with Maven, export the needed variables into your shell first (Spring Boot does not load `.env` by itself).
 
 2. Start infrastructure:
 ```bash
-docker-compose up -d postgres redis rabbitmq
+docker compose up -d postgres redis rabbitmq
 ```
 
-3. Run backend:
+3. Run backend (defaults work for local Postgres/RabbitMQ):
 ```bash
 cd backend
 ./mvnw spring-boot:run
@@ -88,23 +101,23 @@ npm run dev
 
 ### Full Docker Setup
 ```bash
-docker-compose up
+docker compose up --build
 ```
 
 ## Testing
 
 ```bash
-# Backend unit tests
+# Backend unit/integration tests (H2 test profile)
 cd backend && ./mvnw test
 
-# Backend integration tests (requires Docker)
-cd backend && ./mvnw verify -P integration-tests
+# Backend verify with integration-tests profile (requires Docker for Testcontainers)
+cd backend && ./mvnw clean verify -P integration-tests
 
-# Frontend tests
-cd frontend && npm test
+# Frontend tests (one-shot)
+cd frontend && npm test -- --run
 
-# Type checking
-cd frontend && npm run type-check
+# Type checking, linting, build
+cd frontend && npm run type-check && npm run lint && npm run build
 ```
 
 ## Project Structure
@@ -112,20 +125,23 @@ cd frontend && npm run type-check
 ```
 /
 ├── backend/src/main/java/com/ibpa/
-│   ├── auth/         # JWT, OAuth2, RBAC
-│   ├── workflow/     # Engine, definitions, instances
-│   ├── ai/           # LLM integration, workflow generation
+│   ├── auth/         # JWT auth, users, RBAC
+│   ├── workflow/     # Engine, definitions, instances, tasks, DTOs/mappers
+│   ├── ai/           # AI clients (OpenAI/Gemini/Grok), generation, chat
 │   ├── analytics/    # Dashboard metrics
-│   ├── notification/ # Email, SLA monitoring
+│   ├── notification/ # In-app notifications, email, SLA scheduler
 │   ├── audit/        # Audit logs
-│   └── common/       # Shared config, exceptions
+│   ├── marketplace/  # Template marketplace + clone
+│   ├── kissflow/     # Kissflow export integration
+│   └── common/       # Shared config, security, exceptions
 ├── frontend/src/
-│   ├── features/     # Feature-based modules
-│   ├── api/          # Typed API client
-│   └── shared/       # Common components
-└── docs/
-    ├── schema.sql    # Database schema
-    └── openapi.yaml  # API documentation
+│   ├── features/     # auth, editor, tasks, dashboard, chat, marketplace, notifications, workflows
+│   ├── api/          # Typed API client + auth refresh interceptor
+│   └── shared/       # Layout and navigation
+├── docs/
+│   ├── schema.sql    # Database schema
+│   └── openapi.yaml  # API documentation
+└── .github/workflows/ci.yml
 ```
 
 ## Development Guidelines
@@ -135,7 +151,7 @@ See `CLAUDE.md` for detailed coding conventions and workflow.
 ### Key Principles
 - Package-by-feature, not package-by-layer
 - Modules communicate via events/queues, never direct imports across boundaries
-- Constructor injection only (Lombok @RequiredArgsConstructor)
+- Constructor injection only (explicit constructors or Lombok `@RequiredArgsConstructor`)
 - Write tests alongside code, not after
 - 70%+ coverage on `workflow` and `ai` packages
 
