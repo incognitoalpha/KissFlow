@@ -1,6 +1,5 @@
 package com.ibpa.notification.controller;
 
-import com.ibpa.auth.entity.User;
 import com.ibpa.notification.dto.NotificationDto;
 import com.ibpa.notification.mapper.NotificationMapper;
 import com.ibpa.notification.service.NotificationService;
@@ -11,7 +10,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -28,17 +27,19 @@ public class NotificationController {
     @GetMapping
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<NotificationDto>> getNotifications(
-            @AuthenticationPrincipal User user,
+            Authentication auth,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        Page<NotificationDto> notifications = notificationService.getUserNotifications(user.getId(), pageable)
+        UUID userId = UUID.fromString(auth.getName());
+        Page<NotificationDto> notifications = notificationService.getUserNotifications(userId, pageable)
                 .map(notificationMapper::toDto);
         return ResponseEntity.ok(notifications);
     }
 
     @GetMapping("/unread-count")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Map<String, Long>> getUnreadCount(@AuthenticationPrincipal User user) {
-        long count = notificationService.getUnreadCount(user.getId());
+    public ResponseEntity<Map<String, Long>> getUnreadCount(Authentication auth) {
+        UUID userId = UUID.fromString(auth.getName());
+        long count = notificationService.getUnreadCount(userId);
         return ResponseEntity.ok(Map.of("unreadCount", count));
     }
 
@@ -46,15 +47,17 @@ public class NotificationController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Void> markAsRead(
             @PathVariable UUID id,
-            @AuthenticationPrincipal User user) {
-        notificationService.markAsRead(id);
+            Authentication auth) {
+        UUID userId = UUID.fromString(auth.getName());
+        notificationService.markAsRead(id, userId);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/mark-all-read")
     @PreAuthorize("isAuthenticated()")
-    public ResponseEntity<Map<String, Integer>> markAllAsRead(@AuthenticationPrincipal User user) {
-        int count = notificationService.markAllAsRead(user.getId());
+    public ResponseEntity<Map<String, Integer>> markAllAsRead(Authentication auth) {
+        UUID userId = UUID.fromString(auth.getName());
+        int count = notificationService.markAllAsRead(userId);
         return ResponseEntity.ok(Map.of("markedCount", count));
     }
 }

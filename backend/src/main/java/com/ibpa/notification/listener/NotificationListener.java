@@ -50,9 +50,8 @@ public class NotificationListener {
 
     @EventListener
     public void handleWorkflowAdvancedEvent(WorkflowAdvancedEvent event) {
-        taskRepository.findAll().stream()
-                .filter(t -> t.getInstance().getId().equals(event.getInstanceId()))
-                .filter(t -> t.getNodeId().equals(event.getToNodeId()))
+        taskRepository.findByInstanceIdAndNodeId(event.getInstanceId(), event.getToNodeId())
+                .stream()
                 .filter(t -> t.getAssignedTo() != null)
                 .forEach(task -> {
                     User user = task.getAssignedTo();

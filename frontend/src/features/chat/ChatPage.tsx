@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { aiApi } from '@/api/ai'
+import { getErrorMessage } from '@/api/error'
 
 export default function ChatPage() {
   const [messages, setMessages] = useState<Array<{role: 'user'|'assistant', text: string}>>([])
@@ -17,8 +18,8 @@ export default function ChatPage() {
     try {
       const response = await aiApi.chat(input)
       setMessages(prev => [...prev, { role: 'assistant', text: response }])
-    } catch (err: any) {
-      setMessages(prev => [...prev, { role: 'assistant', text: 'Error: ' + (err.response?.data?.error || err.message) }])
+    } catch (err) {
+      setMessages(prev => [...prev, { role: 'assistant', text: 'Error: ' + getErrorMessage(err, 'Request failed') }])
     } finally {
       setLoading(false)
     }

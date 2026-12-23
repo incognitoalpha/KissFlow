@@ -1,5 +1,6 @@
 package com.ibpa.auth.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.ibpa.common.entity.BaseEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -16,6 +17,7 @@ public class User extends BaseEntity {
     @Column(nullable = false, unique = true)
     private String email;
 
+    @JsonIgnore
     @Column(name = "password_hash")
     private String passwordHash;
 

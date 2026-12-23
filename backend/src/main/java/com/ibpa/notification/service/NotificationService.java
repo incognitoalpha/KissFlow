@@ -1,6 +1,7 @@
 package com.ibpa.notification.service;
 
 import com.ibpa.auth.entity.User;
+import com.ibpa.common.exception.NotFoundException;
 import com.ibpa.notification.entity.Notification;
 import com.ibpa.notification.entity.NotificationType;
 import com.ibpa.notification.repository.NotificationRepository;
@@ -44,11 +45,14 @@ public class NotificationService {
     }
 
     @Transactional
-    public void markAsRead(UUID notificationId) {
-        notificationRepository.findById(notificationId).ifPresent(notification -> {
-            notification.markAsRead();
-            notificationRepository.save(notification);
-        });
+    public void markAsRead(UUID notificationId, UUID userId) {
+        Notification notification = notificationRepository.findById(notificationId)
+                .orElseThrow(() -> new NotFoundException("Notification not found"));
+        if (notification.getUser() == null || !userId.equals(notification.getUser().getId())) {
+            throw new NotFoundException("Notification not found");
+        }
+        notification.markAsRead();
+        notificationRepository.save(notification);
     }
 
     @Transactional

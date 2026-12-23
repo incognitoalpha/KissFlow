@@ -8,7 +8,6 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -27,7 +26,6 @@ class WorkflowGenerationServiceTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
 
-    @InjectMocks
     private WorkflowGenerationService service;
 
     @Test
@@ -62,5 +60,45 @@ class WorkflowGenerationServiceTest {
         when(openAIClient.complete(anyString(), anyString())).thenReturn("invalid json");
 
         assertThrows(UnprocessableEntityException.class, () -> service.generate("test prompt"));
+        assertEquals(1, meterRegistry.counter("ai.workflow.generation.failures").count());
+        assertEquals(1, meterRegistry.counter("ai.workflow.generation.retries").count());
+    }
+
+    @Test
+    void generate_withGraphMissingReachableEnd_retriesAndSucceeds() {
+        service = new WorkflowGenerationService(openAIClient, objectMapper, meterRegistry);
+
+        String unreachableJson = """
+                {
+                  "nodes": [
+                    {"id": "start-1", "type": "start", "label": "Start"},
+                    {"id": "end-1", "type": "end", "label": "End"},
+                    {"id": "orphan", "type": "task", "label": "Unreachable"}
+                  ],
+                  "edges": [
+                    {"source": "start-1", "target": "end-1"}
+                  ]
+                }
+                """;
+        String validJson = """
+                {
+                  "nodes": [
+                    {"id": "start-1", "type": "start", "label": "Start"},
+                    {"id": "end-1", "type": "end", "label": "End"}
+                  ],
+                  "edges": [
+                    {"source": "start-1", "target": "end-1"}
+                  ]
+                }
+                """;
+
+        when(openAIClient.complete(anyString(), anyString()))
+                .thenReturn(unreachableJson)
+                .thenReturn(validJson);
+
+        WorkflowGraph result = service.generate("test prompt");
+
+        assertEquals(2, result.getNodes().size());
+        assertEquals(1, meterRegistry.counter("ai.workflow.generation.retries").count());
     }
 }

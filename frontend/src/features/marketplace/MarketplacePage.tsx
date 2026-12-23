@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getErrorMessage } from '@/api/error'
 import { marketplaceApi, type WorkflowTemplate } from '@/api/marketplace'
 
 export default function MarketplacePage() {
@@ -7,23 +8,23 @@ export default function MarketplacePage() {
   const [category, setCategory] = useState<string>('')
   const navigate = useNavigate()
 
-  useEffect(() => {
-    loadTemplates()
-  }, [category])
-
-  const loadTemplates = () => {
+  const loadTemplates = useCallback(() => {
     marketplaceApi.listTemplates(category || undefined)
       .then(setTemplates)
       .catch(console.error)
-  }
+  }, [category])
+
+  useEffect(() => {
+    loadTemplates()
+  }, [loadTemplates])
 
   const handleClone = async (templateId: string) => {
     try {
       await marketplaceApi.cloneTemplate(templateId)
       alert('Template cloned! Redirecting to workflows...')
       navigate(`/workflows`)
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Clone failed')
+    } catch (err) {
+      alert(getErrorMessage(err, 'Clone failed'))
     }
   }
 

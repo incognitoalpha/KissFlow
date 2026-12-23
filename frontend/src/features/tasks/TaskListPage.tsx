@@ -1,13 +1,37 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { getErrorMessage } from '@/api/error'
 import { taskApi } from '@/api/task'
+import { workflowApi } from '@/api/workflow'
+import { useAuthStore } from '@/features/auth/store'
 import type { Task, SlaStatus } from './types'
 
 export default function TaskListPage() {
   const [tasks, setTasks] = useState<Task[]>([])
+  const [error, setError] = useState('')
+  const user = useAuthStore((state) => state.user)
+  const canAct = user?.role === 'ADMIN' || user?.role === 'EDITOR'
+
+  const loadTasks = useCallback(() => {
+    taskApi.getMyTasks()
+      .then((data) => {
+        setTasks(data)
+        setError('')
+      })
+      .catch((err) => setError(getErrorMessage(err, 'Failed to load tasks')))
+  }, [])
 
   useEffect(() => {
-    taskApi.getMyTasks().then(setTasks).catch(console.error)
-  }, [])
+    loadTasks()
+  }, [loadTasks])
+
+  const handleAction = async (task: Task, action: 'approve' | 'reject') => {
+    try {
+      await workflowApi.advanceInstance(task.instanceId, action)
+      loadTasks()
+    } catch (err) {
+      setError(getErrorMessage(err, `${action} failed`))
+    }
+  }
 
   const getSlaStatus = (task: Task): SlaStatus => {
     if (task.slaBreached) return 'breached'
@@ -37,6 +61,7 @@ export default function TaskListPage() {
   return (
     <div style={{ padding: 20 }}>
       <h1>My Tasks</h1>
+      {error && <p style={{ color: '#ef4444' }}>{error}</p>}
       <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 20 }}>
         <thead>
           <tr style={{ borderBottom: '2px solid #ccc' }}>
@@ -45,6 +70,7 @@ export default function TaskListPage() {
             <th style={{ textAlign: 'left', padding: 10 }}>Status</th>
             <th style={{ textAlign: 'left', padding: 10 }}>SLA Deadline</th>
             <th style={{ textAlign: 'left', padding: 10 }}>SLA Status</th>
+            <th style={{ textAlign: 'left', padding: 10 }}>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -69,12 +95,30 @@ export default function TaskListPage() {
                     {slaStatus.toUpperCase()}
                   </span>
                 </td>
+                <td style={{ padding: 10 }}>
+                  {canAct && task.status === 'PENDING' && (
+                    <>
+                      <button
+                        onClick={() => handleAction(task, 'approve')}
+                        style={{ marginRight: 8, padding: '4px 10px', background: '#22c55e', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+                      >
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => handleAction(task, 'reject')}
+                        style={{ padding: '4px 10px', background: '#ef4444', color: 'white', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+                </td>
               </tr>
             )
           })}
           {tasks.length === 0 && (
             <tr>
-              <td colSpan={5} style={{ padding: 20, textAlign: 'center' }}>
+              <td colSpan={6} style={{ padding: 20, textAlign: 'center' }}>
                 No tasks assigned to you
               </td>
             </tr>

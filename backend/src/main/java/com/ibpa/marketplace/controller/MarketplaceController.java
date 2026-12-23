@@ -2,7 +2,8 @@ package com.ibpa.marketplace.controller;
 
 import com.ibpa.marketplace.entity.WorkflowTemplate;
 import com.ibpa.marketplace.service.MarketplaceService;
-import com.ibpa.workflow.entity.WorkflowDefinition;
+import com.ibpa.workflow.dto.WorkflowDefinitionDto;
+import com.ibpa.workflow.mapper.WorkflowMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -17,6 +18,7 @@ import java.util.UUID;
 public class MarketplaceController {
 
     private final MarketplaceService marketplaceService;
+    private final WorkflowMapper workflowMapper;
 
     @GetMapping("/templates")
     @PreAuthorize("hasAnyRole('ADMIN', 'EDITOR', 'VIEWER')")
@@ -28,8 +30,8 @@ public class MarketplaceController {
 
     @PostMapping("/templates/{templateId}/clone")
     @PreAuthorize("hasAnyRole('ADMIN', 'EDITOR')")
-    public WorkflowDefinition cloneTemplate(@PathVariable UUID templateId, Authentication auth) {
+    public WorkflowDefinitionDto cloneTemplate(@PathVariable UUID templateId, Authentication auth) {
         UUID userId = UUID.fromString(auth.getName());
-        return marketplaceService.cloneTemplate(templateId, userId);
+        return workflowMapper.toDto(marketplaceService.cloneTemplate(templateId, userId));
     }
 }

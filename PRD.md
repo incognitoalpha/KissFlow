@@ -620,6 +620,39 @@ Use this section to record decisions as they're made so Claude Code always has c
    - Solutions: Added excludeFilters pattern, mocked JwtUtil/RabbitTemplate, converted to native SQL
    - Final status: 71 tests, 0 failures, 0 errors - full test suite passing
 
+### Fixes & Hardening (Dec 23, 2026)
+
+1. **API and UX gaps fixed**
+   - Added missing `GET /api/workflows` listing endpoint (frontend client already called it)
+   - Added authenticated navigation bar with logout and notification inbox route
+   - Fixed frontend type-check (`./types` import path) and canvas state-sync bugs
+   - Node properties panel now edits `assigneeRole`, labels, and SLA minutes
+2. **Security and correctness**
+   - Notification controller resolves user UUID from `Authentication.getName()` instead of a null `@AuthenticationPrincipal User`
+   - Notification mark-as-read enforces ownership (404 for other users' notifications)
+   - Refresh tokens are single-use (rotated and old token revoked); disabled accounts cannot log in or refresh
+   - `JwtAuthenticationFilter` is a bean in `SecurityConfig` only (no duplicate servlet registration); CORS wired into security filter chain
+   - Workflow start/advance restricted to ADMIN/EDITOR; VIEWER remains read-only
+   - Engine resolves pending tasks on advance and auto-assigns tasks when `assigneeRole` matches an active user
+   - Global exception handler maps validation/illegal state to 400 JSON instead of 500
+   - Marketplace clone checks template visibility; not-found errors return 404 instead of 500
+   - AI generator validates duplicate IDs, edge references, start/end reachability, and re-prompts with validation feedback; timer cached
+3. **Efficiency and housekeeping**
+   - Analytics uses `@Transactional(readOnly = true)` and aggregate task breach count query
+   - Notification listener queries tasks by instance+node instead of loading all tasks
+   - Removed stale duplicate `backend/backend/` tree; fixed V2 Flyway migration (`audit_logs.updated_at`) and aligned `docs/schema.sql`
+   - Added `docs/openapi.yaml`, ESLint config, Docker Compose fixes (backend jar mount, Vite proxy target), and `.env.example` completeness
+   - Test status: 81 backend tests passing; frontend type-check, lint, build, and component tests passing
+4. **Second hardening pass (Dec 23, 2026)**
+   - Workflow endpoints and marketplace clone return DTOs instead of JPA entities, eliminating lazy-proxy serialization failures; `/error` is permitted and access-denied returns JSON 403
+   - Duplicate registration returns 409 (`ConflictException`); malformed JSON bodies return 400; AI provider failures/timeouts return 502 (`ExternalServiceException`) instead of leaking internal errors
+   - AI client uses constructor config, 10s connect / 30s read timeouts, configurable `OPENAI_API_URL`, and plain-text mode for chat; profile/chat queries are read-only transactions
+   - Task listing moved behind `WorkflowEngineService` with `JOIN FETCH` on instance/SLA queries to avoid lazy N+1 loads; audit reads are read-only
+   - Frontend adds single-flight refresh-token retry on 401 (handles rotated refresh tokens and clears session on failure), approve/reject actions in task inbox, and typed error extraction
+   - Frontend route-level code splitting plus tree-shaken ECharts reduced the initial bundle from ~1.45 MB to ~228 KB (gzip ~77 KB); dashboard chunk ~493 KB
+   - Runtime verified against Docker PostgreSQL 16: Flyway V1-V3 migrate cleanly, Hibernate `validate` starts, and smoke tests passed for auth (register/login/dup 409), workflow publish/start/advance, task assignment, notifications, audit actor capture, marketplace clone, CORS preflight, and viewer 403
+   - Test status: 91 backend tests passing; frontend type-check, lint, build, and 9 tests across 4 files passing
+
 ### 🔄 Open Questions
 
 - [ ] Hosting for live deployment: Render/Railway/Fly.io (simple) vs self-managed K8s (more impressive but higher risk) — decide by end of Phase 1

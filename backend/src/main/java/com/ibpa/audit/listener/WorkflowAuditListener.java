@@ -19,7 +19,7 @@ public class WorkflowAuditListener {
     @EventListener
     public void onWorkflowAdvanced(WorkflowAdvancedEvent event) {
         auditService.log(
-            null, // ponytail: actor tracking added when auth context wired
+            event.getActorId(),
             "WORKFLOW_ADVANCED",
             "WorkflowInstance",
             event.getInstanceId(),

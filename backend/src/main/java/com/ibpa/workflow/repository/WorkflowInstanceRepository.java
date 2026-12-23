@@ -17,4 +17,6 @@ public interface WorkflowInstanceRepository extends JpaRepository<WorkflowInstan
     Optional<WorkflowInstance> findByIdForUpdate(UUID id);
 
     List<WorkflowInstance> findTop10ByOrderByStartedAtDesc();
+
+    List<WorkflowInstance> findByDefinitionId(UUID definitionId);
 }

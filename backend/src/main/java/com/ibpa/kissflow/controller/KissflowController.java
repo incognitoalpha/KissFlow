@@ -19,14 +19,7 @@ public class KissflowController {
     @PostMapping("/export/{workflowId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'EDITOR')")
     public ResponseEntity<Map<String, String>> exportWorkflow(@PathVariable UUID workflowId) {
-        try {
-            exportService.exportWorkflow(workflowId);
-            return ResponseEntity.ok(Map.of("message", "Workflow exported to Kissflow successfully"));
-        } catch (IllegalStateException e) {
-            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError()
-                    .body(Map.of("error", "Failed to export workflow: " + e.getMessage()));
-        }
+        exportService.exportWorkflow(workflowId);
+        return ResponseEntity.ok(Map.of("message", "Workflow exported to Kissflow successfully"));
     }
 }

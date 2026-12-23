@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from './types'
-import { setAuthToken } from '@/api/client'
+import { configureAuthHandlers, setAuthToken } from '@/api/client'
 
 interface AuthState {
   user: User | null
@@ -29,3 +29,14 @@ export const useAuthStore = create<AuthState>()(
     { name: 'auth-storage' }
   )
 )
+
+configureAuthHandlers({
+  getAccessToken: () => useAuthStore.getState().accessToken,
+  getRefreshToken: () => useAuthStore.getState().refreshToken,
+  onRefreshed: (auth) => {
+    useAuthStore.getState().setAuth(auth.accessToken, auth.refreshToken, auth.user)
+  },
+  onAuthFailure: () => {
+    useAuthStore.getState().clearAuth()
+  },
+})

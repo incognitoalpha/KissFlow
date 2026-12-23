@@ -66,6 +66,20 @@ class WorkflowAuditListenerTest {
     }
 
     @Test
+    void onWorkflowAdvanced_withActor_logsActorId() {
+        UUID actorId = UUID.randomUUID();
+        WorkflowAdvancedEvent event = new WorkflowAdvancedEvent(
+            this, UUID.randomUUID(), "start", "task-1", "next", null, actorId
+        );
+
+        workflowAuditListener.onWorkflowAdvanced(event);
+
+        ArgumentCaptor<UUID> actorCaptor = ArgumentCaptor.forClass(UUID.class);
+        verify(auditService).log(actorCaptor.capture(), any(), any(), any(), any());
+        assertEquals(actorId, actorCaptor.getValue());
+    }
+
+    @Test
     void onWorkflowAdvanced_withNullComment_logsEmptyString() {
         UUID instanceId = UUID.randomUUID();
 

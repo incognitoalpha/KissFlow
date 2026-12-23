@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { notificationApi, type Notification } from '@/api/notification'
 
 export default function NotificationInboxPage() {
@@ -7,25 +7,25 @@ export default function NotificationInboxPage() {
   const [totalPages, setTotalPages] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
 
-  const loadNotifications = () => {
+  const loadNotifications = useCallback(() => {
     notificationApi.getNotifications(page, 20)
       .then(data => {
         setNotifications(data.content)
         setTotalPages(data.totalPages)
       })
       .catch(console.error)
-  }
+  }, [page])
 
-  const loadUnreadCount = () => {
+  const loadUnreadCount = useCallback(() => {
     notificationApi.getUnreadCount()
       .then(setUnreadCount)
       .catch(console.error)
-  }
+  }, [])
 
   useEffect(() => {
     loadNotifications()
     loadUnreadCount()
-  }, [page])
+  }, [loadNotifications, loadUnreadCount])
 
   const handleMarkAsRead = (id: string) => {
     notificationApi.markAsRead(id)

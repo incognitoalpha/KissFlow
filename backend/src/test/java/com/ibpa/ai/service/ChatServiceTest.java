@@ -50,7 +50,7 @@ class ChatServiceTest {
 
         when(instanceRepo.findTop10ByOrderByStartedAtDesc()).thenReturn(List.of(instance));
         when(taskRepo.findPendingPastDeadline(any(Instant.class))).thenReturn(Collections.emptyList());
-        when(openAIClient.complete(anyString(), anyString())).thenReturn("AI response");
+        when(openAIClient.completePlainText(anyString(), anyString())).thenReturn("AI response");
 
         String result = chatService.chat("What workflows are running?");
 
@@ -59,7 +59,7 @@ class ChatServiceTest {
         ArgumentCaptor<String> systemPromptCaptor = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<String> userQuestionCaptor = ArgumentCaptor.forClass(String.class);
 
-        verify(openAIClient).complete(systemPromptCaptor.capture(), userQuestionCaptor.capture());
+        verify(openAIClient).completePlainText(systemPromptCaptor.capture(), userQuestionCaptor.capture());
 
         String systemPrompt = systemPromptCaptor.getValue();
         assertTrue(systemPrompt.contains("workflow assistant"));
@@ -85,14 +85,14 @@ class ChatServiceTest {
 
         when(instanceRepo.findTop10ByOrderByStartedAtDesc()).thenReturn(Collections.emptyList());
         when(taskRepo.findPendingPastDeadline(any(Instant.class))).thenReturn(List.of(overdueTask));
-        when(openAIClient.complete(anyString(), anyString())).thenReturn("There is 1 overdue task");
+        when(openAIClient.completePlainText(anyString(), anyString())).thenReturn("There is 1 overdue task");
 
         String result = chatService.chat("Are there any overdue tasks?");
 
         assertEquals("There is 1 overdue task", result);
 
         ArgumentCaptor<String> systemPromptCaptor = ArgumentCaptor.forClass(String.class);
-        verify(openAIClient).complete(systemPromptCaptor.capture(), anyString());
+        verify(openAIClient).completePlainText(systemPromptCaptor.capture(), anyString());
 
         String systemPrompt = systemPromptCaptor.getValue();
         assertTrue(systemPrompt.contains("Overdue tasks"));
@@ -104,14 +104,14 @@ class ChatServiceTest {
     void chat_withNoData_buildsEmptyContext() {
         when(instanceRepo.findTop10ByOrderByStartedAtDesc()).thenReturn(Collections.emptyList());
         when(taskRepo.findPendingPastDeadline(any(Instant.class))).thenReturn(Collections.emptyList());
-        when(openAIClient.complete(anyString(), anyString())).thenReturn("No workflows are currently running");
+        when(openAIClient.completePlainText(anyString(), anyString())).thenReturn("No workflows are currently running");
 
         String result = chatService.chat("What is the status?");
 
         assertEquals("No workflows are currently running", result);
 
         ArgumentCaptor<String> systemPromptCaptor = ArgumentCaptor.forClass(String.class);
-        verify(openAIClient).complete(systemPromptCaptor.capture(), anyString());
+        verify(openAIClient).completePlainText(systemPromptCaptor.capture(), anyString());
 
         String systemPrompt = systemPromptCaptor.getValue();
         assertTrue(systemPrompt.contains("Recent workflow instances"));
@@ -132,14 +132,14 @@ class ChatServiceTest {
 
         when(instanceRepo.findTop10ByOrderByStartedAtDesc()).thenReturn(List.of(instance1, instance2));
         when(taskRepo.findPendingPastDeadline(any(Instant.class))).thenReturn(Collections.emptyList());
-        when(openAIClient.complete(anyString(), anyString())).thenReturn("Two workflows found");
+        when(openAIClient.completePlainText(anyString(), anyString())).thenReturn("Two workflows found");
 
         String result = chatService.chat("Show me workflows");
 
         assertEquals("Two workflows found", result);
 
         ArgumentCaptor<String> systemPromptCaptor = ArgumentCaptor.forClass(String.class);
-        verify(openAIClient).complete(systemPromptCaptor.capture(), anyString());
+        verify(openAIClient).completePlainText(systemPromptCaptor.capture(), anyString());
 
         String systemPrompt = systemPromptCaptor.getValue();
         assertTrue(systemPrompt.contains(instance1.getId().toString()));
@@ -154,10 +154,10 @@ class ChatServiceTest {
 
         when(instanceRepo.findTop10ByOrderByStartedAtDesc()).thenReturn(Collections.emptyList());
         when(taskRepo.findPendingPastDeadline(any(Instant.class))).thenReturn(Collections.emptyList());
-        when(openAIClient.complete(anyString(), eq(userQuestion))).thenReturn("Response");
+        when(openAIClient.completePlainText(anyString(), eq(userQuestion))).thenReturn("Response");
 
         chatService.chat(userQuestion);
 
-        verify(openAIClient).complete(anyString(), eq(userQuestion));
+        verify(openAIClient).completePlainText(anyString(), eq(userQuestion));
     }
 }

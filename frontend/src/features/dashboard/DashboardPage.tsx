@@ -1,19 +1,33 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import ReactECharts from 'echarts-for-react'
+import ReactEChartsCore from 'echarts-for-react/lib/core'
+import * as echarts from 'echarts/core'
+import { BarChart, LineChart } from 'echarts/charts'
+import { GridComponent, TitleComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
+import { getErrorMessage } from '@/api/error'
 import { analyticsApi } from '@/api/analytics'
 import type { WorkflowSummary } from './types'
+
+echarts.use([BarChart, LineChart, GridComponent, TitleComponent, CanvasRenderer])
 
 export default function DashboardPage() {
   const { workflowId } = useParams<{ workflowId: string }>()
   const [summary, setSummary] = useState<WorkflowSummary | null>(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     if (workflowId) {
-      analyticsApi.getWorkflowSummary(workflowId).then(setSummary).catch(console.error)
+      analyticsApi.getWorkflowSummary(workflowId)
+        .then((data) => {
+          setSummary(data)
+          setError('')
+        })
+        .catch((err) => setError(getErrorMessage(err, 'Failed to load analytics')))
     }
   }, [workflowId])
 
+  if (error) return <div style={{ padding: 20, color: '#ef4444' }}>{error}</div>
   if (!summary) return <div style={{ padding: 20 }}>Loading...</div>
 
   const barChartOption = {
@@ -28,7 +42,7 @@ export default function DashboardPage() {
       ],
       type: 'bar',
       itemStyle: {
-        color: (params: any) => {
+        color: (params: { dataIndex: number }) => {
           const colors = ['#22c55e', '#ef4444', '#3b82f6']
           return colors[params.dataIndex]
         }
@@ -69,8 +83,8 @@ export default function DashboardPage() {
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 20 }}>
-        <ReactECharts option={barChartOption} style={{ height: 400 }} />
-        <ReactECharts option={lineChartOption} style={{ height: 400 }} />
+        <ReactEChartsCore echarts={echarts} option={barChartOption} style={{ height: 400 }} />
+        <ReactEChartsCore echarts={echarts} option={lineChartOption} style={{ height: 400 }} />
       </div>
     </div>
   )

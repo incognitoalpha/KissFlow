@@ -1,8 +1,8 @@
 package com.ibpa.workflow.controller;
 
 import com.ibpa.workflow.dto.TaskDto;
-import com.ibpa.workflow.entity.WorkflowTask;
-import com.ibpa.workflow.repository.WorkflowTaskRepository;
+import com.ibpa.workflow.mapper.WorkflowMapper;
+import com.ibpa.workflow.service.WorkflowEngineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,27 +19,16 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TaskController {
 
-    private final WorkflowTaskRepository taskRepository;
+    private final WorkflowEngineService workflowService;
+    private final WorkflowMapper workflowMapper;
 
     @GetMapping("/my-tasks")
     @PreAuthorize("hasAnyRole('ADMIN', 'EDITOR', 'VIEWER')")
     public ResponseEntity<List<TaskDto>> getMyTasks(Authentication auth) {
         UUID userId = UUID.fromString(auth.getName());
-        List<WorkflowTask> tasks = taskRepository.findByAssignedToId(userId);
-
-        List<TaskDto> dtos = tasks.stream()
-                .map(t -> new TaskDto(
-                        t.getId(),
-                        t.getNodeLabel(),
-                        t.getNodeType(),
-                        t.getStatus().name(),
-                        t.getInstance().getId(),
-                        t.getSlaDeadline(),
-                        t.getSlaBreached(),
-                        t.getCreatedAt()
-                ))
+        List<TaskDto> dtos = workflowService.getTasksForUser(userId).stream()
+                .map(workflowMapper::toDto)
                 .toList();
-
         return ResponseEntity.ok(dtos);
     }
 }

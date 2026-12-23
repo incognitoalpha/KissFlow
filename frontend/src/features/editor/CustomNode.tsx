@@ -17,11 +17,3 @@ export function CustomNode({ data }: { data: { label: string; type: string } }) 
     </div>
   )
 }
-
-export const nodeTypes = {
-  start: CustomNode,
-  task: CustomNode,
-  approval: CustomNode,
-  decision: CustomNode,
-  end: CustomNode,
-}

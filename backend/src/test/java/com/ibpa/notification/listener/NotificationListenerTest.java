@@ -150,7 +150,7 @@ class NotificationListenerTest {
 
         WorkflowAdvancedEvent event = new WorkflowAdvancedEvent(this, instanceId, "start", toNodeId, "approve", null);
 
-        when(taskRepository.findAll()).thenReturn(List.of(task));
+        when(taskRepository.findByInstanceIdAndNodeId(instanceId, "task-1")).thenReturn(List.of(task));
 
         notificationListener.handleWorkflowAdvancedEvent(event);
 
@@ -191,7 +191,7 @@ class NotificationListenerTest {
 
         WorkflowAdvancedEvent event = new WorkflowAdvancedEvent(this, instanceId, "start", toNodeId, "next", null);
 
-        when(taskRepository.findAll()).thenReturn(List.of(task));
+        when(taskRepository.findByInstanceIdAndNodeId(instanceId, "task-1")).thenReturn(List.of(task));
 
         notificationListener.handleWorkflowAdvancedEvent(event);
 
@@ -220,7 +220,7 @@ class NotificationListenerTest {
 
         WorkflowAdvancedEvent event = new WorkflowAdvancedEvent(this, instanceId, "start", toNodeId, "next", null);
 
-        when(taskRepository.findAll()).thenReturn(List.of(task));
+        when(taskRepository.findByInstanceIdAndNodeId(instanceId, "task-1")).thenReturn(List.of(task));
 
         notificationListener.handleWorkflowAdvancedEvent(event);
 
@@ -244,7 +244,8 @@ class NotificationListenerTest {
 
         WorkflowAdvancedEvent event = new WorkflowAdvancedEvent(this, instanceId, "start", "task-1", "next", null);
 
-        when(taskRepository.findAll()).thenReturn(List.of(task));
+        // Task belongs to a different instance, so the scoped query for this instance returns nothing.
+        when(taskRepository.findByInstanceIdAndNodeId(instanceId, "task-1")).thenReturn(List.of());
 
         notificationListener.handleWorkflowAdvancedEvent(event);
 
@@ -257,7 +258,7 @@ class NotificationListenerTest {
 
         WorkflowAdvancedEvent event = new WorkflowAdvancedEvent(this, instanceId, "start", "task-1", "next", null);
 
-        when(taskRepository.findAll()).thenReturn(List.of());
+        when(taskRepository.findByInstanceIdAndNodeId(instanceId, "task-1")).thenReturn(List.of());
 
         notificationListener.handleWorkflowAdvancedEvent(event);
 

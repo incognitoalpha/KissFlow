@@ -126,8 +126,8 @@ class Tier2IntegrationTest {
         WorkflowTask breachedTask = taskRepository.findById(task.getId()).orElseThrow();
         assertTrue(breachedTask.getSlaBreached());
 
-        // Verify email was attempted (mocked)
-        verify(mailSender, atLeastOnce()).send(any(org.springframework.mail.SimpleMailMessage.class));
+        // Verify email was attempted (mocked); sending is @Async so allow it to complete
+        verify(mailSender, timeout(2000).atLeastOnce()).send(any(org.springframework.mail.SimpleMailMessage.class));
     }
 
     @Test

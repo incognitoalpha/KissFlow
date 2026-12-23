@@ -2,6 +2,7 @@ package com.ibpa.kissflow.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ibpa.common.exception.NotFoundException;
 import com.ibpa.kissflow.client.KissflowClient;
 import com.ibpa.kissflow.dto.KissflowWorkflowRequest;
 import com.ibpa.workflow.entity.WorkflowDefinition;
@@ -25,7 +26,7 @@ public class KissflowExportService {
 
     public void exportWorkflow(UUID workflowId) {
         WorkflowDefinition workflow = workflowRepo.findById(workflowId)
-                .orElseThrow(() -> new RuntimeException("Workflow not found: " + workflowId));
+                .orElseThrow(() -> new NotFoundException("Workflow not found: " + workflowId));
 
         KissflowWorkflowRequest request = transformToKissflowFormat(workflow);
         kissflowClient.exportWorkflow(request);

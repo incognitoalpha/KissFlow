@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { getErrorMessage } from '@/api/error'
 import { authApi } from '@/api/client'
 import { useAuthStore } from './store'
 
@@ -18,8 +19,8 @@ export default function RegisterPage() {
       const response = await authApi.register({ email, password, displayName })
       setAuth(response.accessToken, response.refreshToken, response.user)
       navigate('/workflows')
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Registration failed')
+    } catch (err) {
+      setError(getErrorMessage(err, 'Registration failed'))
     }
   }
 
@@ -61,7 +62,7 @@ export default function RegisterPage() {
         <button type="submit" style={{ width: '100%', padding: 8 }}>Register</button>
       </form>
       <p style={{ marginTop: 20 }}>
-        Already have an account? <a href="/login">Login</a>
+        Already have an account? <Link to="/login">Login</Link>
       </p>
     </div>
   )

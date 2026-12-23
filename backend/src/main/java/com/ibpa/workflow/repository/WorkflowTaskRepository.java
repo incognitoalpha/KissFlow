@@ -10,9 +10,15 @@ import java.util.UUID;
 
 public interface WorkflowTaskRepository extends JpaRepository<WorkflowTask, UUID> {
 
-    @Query("SELECT t FROM WorkflowTask t WHERE t.status = 'PENDING' AND t.slaDeadline < :now AND t.slaBreached = false")
+    @Query("SELECT t FROM WorkflowTask t JOIN FETCH t.instance LEFT JOIN FETCH t.assignedTo WHERE t.status = 'PENDING' AND t.slaDeadline < :now AND t.slaBreached = false")
     List<WorkflowTask> findPendingPastDeadline(Instant now);
 
-    @Query("SELECT t FROM WorkflowTask t WHERE t.assignedTo.id = :userId ORDER BY t.createdAt DESC")
+    @Query("SELECT t FROM WorkflowTask t JOIN FETCH t.instance WHERE t.assignedTo.id = :userId ORDER BY t.createdAt DESC")
     List<WorkflowTask> findByAssignedToId(UUID userId);
+
+    List<WorkflowTask> findByInstanceIdAndNodeId(UUID instanceId, String nodeId);
+
+    List<WorkflowTask> findByInstanceIdAndStatus(UUID instanceId, WorkflowTask.Status status);
+
+    long countByInstanceDefinitionIdAndSlaBreachedTrue(UUID definitionId);
 }

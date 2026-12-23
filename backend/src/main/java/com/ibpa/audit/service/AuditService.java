@@ -27,6 +27,7 @@ public class AuditService {
         auditLogRepository.save(log);
     }
 
+    @Transactional(readOnly = true)
     public List<AuditLog> getEntityAuditTrail(String entityType, UUID entityId) {
         return auditLogRepository.findByEntityTypeAndEntityIdOrderByCreatedAtDesc(entityType, entityId);
     }

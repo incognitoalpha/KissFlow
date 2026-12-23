@@ -1,5 +1,6 @@
 package com.ibpa.marketplace.service;
 
+import com.ibpa.common.exception.NotFoundException;
 import com.ibpa.marketplace.entity.WorkflowTemplate;
 import com.ibpa.marketplace.repository.WorkflowTemplateRepository;
 import com.ibpa.workflow.entity.WorkflowDefinition;
@@ -29,7 +30,11 @@ public class MarketplaceService {
     @Transactional
     public WorkflowDefinition cloneTemplate(UUID templateId, UUID userId) {
         WorkflowTemplate template = templateRepo.findById(templateId)
-                .orElseThrow(() -> new RuntimeException("Template not found"));
+                .orElseThrow(() -> new NotFoundException("Template not found"));
+
+        if (!Boolean.TRUE.equals(template.getIsPublic())) {
+            throw new NotFoundException("Template not found");
+        }
 
         template.setCloneCount(template.getCloneCount() + 1);
         templateRepo.save(template);

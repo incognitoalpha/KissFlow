@@ -12,13 +12,26 @@ public class WorkflowAdvancedEvent extends ApplicationEvent {
     private final String toNodeId;
     private final String action;
     private final String comment;
+    private final UUID actorId;
 
     public WorkflowAdvancedEvent(Object source, UUID instanceId, String fromNodeId, String toNodeId, String action, String comment) {
+        this(source, instanceId, fromNodeId, toNodeId, action, comment, null);
+    }
+
+    public WorkflowAdvancedEvent(
+            Object source,
+            UUID instanceId,
+            String fromNodeId,
+            String toNodeId,
+            String action,
+            String comment,
+            UUID actorId) {
         super(source);
         this.instanceId = instanceId;
         this.fromNodeId = fromNodeId;
         this.toNodeId = toNodeId;
         this.action = action;
         this.comment = comment;
+        this.actorId = actorId;
     }
 }

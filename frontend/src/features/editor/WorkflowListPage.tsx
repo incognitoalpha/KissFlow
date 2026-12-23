@@ -1,32 +1,34 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { getErrorMessage } from '@/api/error'
 import { workflowApi } from '@/api/workflow'
 import { kissflowApi } from '@/api/kissflow'
 import type { WorkflowDefinition } from './types'
 
 export default function WorkflowListPage() {
   const [workflows, setWorkflows] = useState<WorkflowDefinition[]>([])
+  const [error, setError] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
-    workflowApi.list().then(setWorkflows).catch(console.error)
+    workflowApi.list().then(setWorkflows).catch((err) => setError(getErrorMessage(err, 'Failed to load workflows')))
   }, [])
 
   const handlePublish = async (id: string) => {
     try {
       await workflowApi.publish(id)
-      setWorkflows(workflows.map(w => w.id === id ? { ...w, isPublished: true } : w))
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Publish failed')
+      setWorkflows((current) => current.map((w) => (w.id === id ? { ...w, isPublished: true } : w)))
+    } catch (err) {
+      alert(getErrorMessage(err, 'Publish failed'))
     }
   }
 
   const handleStart = async (id: string) => {
     try {
-      await workflowApi.startInstance(id)
-      alert('Workflow instance started')
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Start failed')
+      const instance = await workflowApi.startInstance(id)
+      navigate(`/workflows/instances/${instance.id}`)
+    } catch (err) {
+      alert(getErrorMessage(err, 'Start failed'))
     }
   }
 
@@ -34,8 +36,8 @@ export default function WorkflowListPage() {
     try {
       await kissflowApi.exportWorkflow(id)
       alert('Workflow exported to Kissflow successfully')
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Export failed')
+    } catch (err) {
+      alert(getErrorMessage(err, 'Export failed'))
     }
   }
 
@@ -47,6 +49,7 @@ export default function WorkflowListPage() {
           Create New
         </button>
       </div>
+      {error && <p style={{ color: '#ef4444' }}>{error}</p>}
       <table style={{ width: '100%', borderCollapse: 'collapse' }}>
         <thead>
           <tr style={{ borderBottom: '2px solid #ccc' }}>
@@ -80,6 +83,13 @@ export default function WorkflowListPage() {
               </td>
             </tr>
           ))}
+          {workflows.length === 0 && !error && (
+            <tr>
+              <td colSpan={4} style={{ padding: 20, textAlign: 'center', color: '#6b7280' }}>
+                No workflows yet. Create one to get started.
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

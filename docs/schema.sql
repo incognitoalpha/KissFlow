@@ -101,7 +101,8 @@ CREATE TABLE audit_logs (
     metadata_json JSONB,
     ip_address INET,
     user_agent TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX idx_audit_entity ON audit_logs(entity_type, entity_id);
@@ -174,3 +175,22 @@ CREATE TRIGGER update_users_updated_at BEFORE UPDATE ON users
 
 CREATE TRIGGER update_workflow_definitions_updated_at BEFORE UPDATE ON workflow_definitions
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+CREATE TRIGGER update_audit_logs_updated_at BEFORE UPDATE ON audit_logs
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
+-- Tier 3: Workflow Marketplace (see V3 migration for seed templates)
+CREATE TABLE workflow_templates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(255) NOT NULL,
+    description VARCHAR(500),
+    category VARCHAR(50),
+    graph_json TEXT NOT NULL,
+    is_public BOOLEAN NOT NULL DEFAULT true,
+    clone_count INT NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX idx_templates_public_clones ON workflow_templates(is_public, clone_count DESC);
+CREATE INDEX idx_templates_category ON workflow_templates(category, is_public);

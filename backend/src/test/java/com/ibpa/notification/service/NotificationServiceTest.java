@@ -1,6 +1,7 @@
 package com.ibpa.notification.service;
 
 import com.ibpa.auth.entity.User;
+import com.ibpa.common.exception.NotFoundException;
 import com.ibpa.notification.entity.Notification;
 import com.ibpa.notification.entity.NotificationType;
 import com.ibpa.notification.repository.NotificationRepository;
@@ -113,8 +114,11 @@ class NotificationServiceTest {
     @Test
     void markAsRead_withExistingNotification_marksAsRead() {
         UUID notificationId = UUID.randomUUID();
+        User owner = new User();
+        owner.setId(UUID.randomUUID());
         Notification notification = Notification.builder()
                 .id(notificationId)
+                .user(owner)
                 .type(NotificationType.TASK_ASSIGNED)
                 .title("Test")
                 .message("Test")
@@ -124,7 +128,7 @@ class NotificationServiceTest {
         when(notificationRepository.findById(notificationId)).thenReturn(Optional.of(notification));
         when(notificationRepository.save(any(Notification.class))).thenReturn(notification);
 
-        notificationService.markAsRead(notificationId);
+        notificationService.markAsRead(notificationId, notification.getUser().getId());
 
         assertTrue(notification.isRead());
         assertNotNull(notification.getReadAt());
@@ -132,12 +136,36 @@ class NotificationServiceTest {
     }
 
     @Test
-    void markAsRead_withNonExistentNotification_doesNothing() {
+    void markAsRead_withNonExistentNotification_throwsNotFound() {
         UUID notificationId = UUID.randomUUID();
         when(notificationRepository.findById(notificationId)).thenReturn(Optional.empty());
 
-        notificationService.markAsRead(notificationId);
+        assertThrows(NotFoundException.class,
+                () -> notificationService.markAsRead(notificationId, UUID.randomUUID()));
 
+        verify(notificationRepository, never()).save(any(Notification.class));
+    }
+
+    @Test
+    void markAsRead_forAnotherUser_throwsNotFoundAndDoesNotSave() {
+        UUID notificationId = UUID.randomUUID();
+        User owner = new User();
+        owner.setId(UUID.randomUUID());
+        Notification notification = Notification.builder()
+                .id(notificationId)
+                .user(owner)
+                .type(NotificationType.TASK_ASSIGNED)
+                .title("Test")
+                .message("Test")
+                .read(false)
+                .build();
+
+        when(notificationRepository.findById(notificationId)).thenReturn(Optional.of(notification));
+
+        assertThrows(NotFoundException.class,
+                () -> notificationService.markAsRead(notificationId, UUID.randomUUID()));
+
+        assertFalse(notification.isRead());
         verify(notificationRepository, never()).save(any(Notification.class));
     }
 

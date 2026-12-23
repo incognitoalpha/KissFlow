@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import WorkflowCanvas from './WorkflowCanvas'
 import NodePropertiesPanel from './NodePropertiesPanel'
+import { getErrorMessage } from '@/api/error'
 import { workflowApi } from '@/api/workflow'
 import { aiApi } from '@/api/ai'
 import type { WorkflowGraph, WorkflowNode } from './types'
 
-const nodeTemplates = [
+const nodeTemplates: ReadonlyArray<{ type: WorkflowNode['type']; label: string }> = [
   { type: 'start', label: 'Start' },
   { type: 'task', label: 'Task' },
   { type: 'approval', label: 'Approval' },
@@ -22,14 +23,14 @@ export default function WorkflowEditorPage() {
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null)
   const navigate = useNavigate()
 
-  const addNode = (type: string, label: string) => {
-    const newNode = {
+  const addNode = (type: WorkflowNode['type'], label: string) => {
+    const newNode: WorkflowNode = {
       id: `${type}-${Date.now()}`,
-      type: type as any,
+      type,
       label,
       position: { x: Math.random() * 300, y: Math.random() * 300 },
     }
-    setGraph({ ...graph, nodes: [...graph.nodes, newNode] })
+    setGraph((current) => ({ ...current, nodes: [...current.nodes, newNode] }))
   }
 
   const handleGenerate = async () => {
@@ -38,8 +39,9 @@ export default function WorkflowEditorPage() {
     try {
       const generated = await aiApi.generateWorkflow(aiPrompt)
       setGraph(generated)
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Generation failed')
+      setSelectedNode(null)
+    } catch (err) {
+      alert(getErrorMessage(err, 'Generation failed'))
     } finally {
       setGenerating(false)
     }
@@ -50,26 +52,26 @@ export default function WorkflowEditorPage() {
       await workflowApi.create(name, '', JSON.stringify(graph))
       alert('Workflow saved')
       navigate('/workflows')
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Save failed')
+    } catch (err) {
+      alert(getErrorMessage(err, 'Save failed'))
     }
   }
 
   const handleNodeUpdate = (updatedNode: WorkflowNode) => {
-    setGraph({
-      ...graph,
-      nodes: graph.nodes.map(n => n.id === updatedNode.id ? updatedNode : n)
-    })
+    setGraph((current) => ({
+      ...current,
+      nodes: current.nodes.map((n) => (n.id === updatedNode.id ? updatedNode : n)),
+    }))
     setSelectedNode(updatedNode)
   }
 
   const handleNodeClick = (nodeId: string) => {
-    const node = graph.nodes.find(n => n.id === nodeId)
-    setSelectedNode(node || null)
+    const node = graph.nodes.find((n) => n.id === nodeId)
+    setSelectedNode(node ?? null)
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh' }}>
+    <div style={{ display: 'flex', height: 'calc(100vh - 64px)' }}>
       <div style={{ width: 250, padding: 20, borderRight: '1px solid #ccc', overflowY: 'auto' }}>
         <h3>Workflow Editor</h3>
         <input

@@ -4,9 +4,12 @@ import com.ibpa.kissflow.config.KissflowProperties;
 import com.ibpa.kissflow.dto.KissflowWorkflowRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.*;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
+
+import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
@@ -14,7 +17,10 @@ import org.springframework.web.client.RestTemplate;
 public class KissflowClient {
 
     private final KissflowProperties properties;
-    private final RestTemplate restTemplate = new RestTemplate(); // ponytail: shared instance, connection pooling if throughput matters
+    private final RestTemplate restTemplate = new RestTemplateBuilder()
+            .setConnectTimeout(Duration.ofSeconds(10))
+            .setReadTimeout(Duration.ofSeconds(30))
+            .build();
 
     public void exportWorkflow(KissflowWorkflowRequest request) {
         if (!properties.isEnabled()) {

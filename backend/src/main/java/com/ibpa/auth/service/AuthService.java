@@ -6,8 +6,8 @@ import com.ibpa.auth.entity.User;
 import com.ibpa.auth.repository.RefreshTokenRepository;
 import com.ibpa.auth.repository.UserRepository;
 import com.ibpa.auth.util.JwtUtil;
+import com.ibpa.common.exception.ConflictException;
 import com.ibpa.common.exception.UnauthorizedException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -18,21 +18,31 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository userRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final JwtUtil jwtUtil;
     private final BCryptPasswordEncoder passwordEncoder;
+    private final long refreshTokenExpiryDays;
 
-    @Value("${ibpa.jwt.refresh-token-expiry-days}")
-    private long refreshTokenExpiryDays;
+    public AuthService(
+            UserRepository userRepository,
+            RefreshTokenRepository refreshTokenRepository,
+            JwtUtil jwtUtil,
+            BCryptPasswordEncoder passwordEncoder,
+            @Value("${ibpa.jwt.refresh-token-expiry-days}") long refreshTokenExpiryDays) {
+        this.userRepository = userRepository;
+        this.refreshTokenRepository = refreshTokenRepository;
+        this.jwtUtil = jwtUtil;
+        this.passwordEncoder = passwordEncoder;
+        this.refreshTokenExpiryDays = refreshTokenExpiryDays;
+    }
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.email())) {
-            throw new UnauthorizedException("Email already registered");
+            throw new ConflictException("Email already registered");
         }
 
         User user = new User();
@@ -49,6 +59,10 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new UnauthorizedException("Invalid credentials"));
+
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new UnauthorizedException("Account is disabled");
+        }
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new UnauthorizedException("Invalid credentials");
@@ -68,6 +82,13 @@ public class AuthService {
         if (refreshToken.getRevokedAt() != null || refreshToken.getExpiresAt().isBefore(Instant.now())) {
             throw new UnauthorizedException("Refresh token expired or revoked");
         }
+
+        if (!Boolean.TRUE.equals(refreshToken.getUser().getIsActive())) {
+            throw new UnauthorizedException("Account is disabled");
+        }
+
+        refreshToken.setRevokedAt(Instant.now());
+        refreshTokenRepository.save(refreshToken);
 
         return createAuthResponse(refreshToken.getUser());
     }
