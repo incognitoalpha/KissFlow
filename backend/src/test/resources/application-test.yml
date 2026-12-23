@@ -38,6 +38,12 @@ ibpa:
     openai:
       api-key: test-key
       model: gpt-4-turbo-preview
+    gemini:
+      api-key: test-gemini-key
+      model: gemini-2.5-flash
+    grok:
+      api-key: test-grok-key
+      model: grok-3-mini
 
   cors:
     allowed-origins: http://localhost:5173

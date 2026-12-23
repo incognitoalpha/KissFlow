@@ -1,6 +1,6 @@
 package com.ibpa.ai.service;
 
-import com.ibpa.ai.client.OpenAIClient;
+import com.ibpa.ai.client.AiClient;
 import com.ibpa.workflow.entity.WorkflowInstance;
 import com.ibpa.workflow.entity.WorkflowTask;
 import com.ibpa.workflow.repository.WorkflowInstanceRepository;
@@ -16,7 +16,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ChatService {
 
-    private final OpenAIClient openAIClient;
+    private final AiClient aiClient;
     private final WorkflowInstanceRepository instanceRepo;
     private final WorkflowTaskRepository taskRepo;
 
@@ -33,7 +33,7 @@ public class ChatService {
                 %s
                 """.formatted(context);
 
-        return openAIClient.completePlainText(systemPrompt, userQuestion);
+        return aiClient.completePlainText(systemPrompt, userQuestion);
     }
 
     private String buildContext() {

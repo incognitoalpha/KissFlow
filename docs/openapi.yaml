@@ -265,7 +265,7 @@ paths:
     post:
       tags: [AI]
       summary: Generate a workflow graph from natural language
-      description: ADMIN or EDITOR. Retries once with validation feedback, then returns 422.
+      description: ADMIN or EDITOR. Uses provider configured by AI_PROVIDER (openai|gemini|grok). Retries once with validation feedback, then returns 422.
       security:
         - bearerAuth: []
       requestBody:

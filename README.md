@@ -39,7 +39,7 @@ This project needs reliable task-queue delivery (SLA checks, notifications), not
 - Zustand (local state)
 
 ### AI Integration
-- OpenAI/Gemini for NL → workflow generation
+- OpenAI, Gemini, or Grok for NL → workflow generation
 - Structured JSON-mode output with validation
 
 ### Infrastructure
@@ -59,7 +59,7 @@ This project needs reliable task-queue delivery (SLA checks, notifications), not
 1. Clone and configure:
 ```bash
 cp .env.example .env
-# Edit .env with your OpenAI/Gemini API key
+# Edit .env with AI_PROVIDER and the matching OpenAI/Gemini/Grok API key
 ```
 
 2. Start infrastructure:

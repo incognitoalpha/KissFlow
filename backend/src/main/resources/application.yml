@@ -104,7 +104,12 @@ ibpa:
       api-url: ${OPENAI_API_URL:https://api.openai.com/v1/chat/completions}
     gemini:
       api-key: ${GEMINI_API_KEY:}
-      model: ${GEMINI_MODEL:gemini-pro}
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
+      api-url: ${GEMINI_API_URL:https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent}
+    grok:
+      api-key: ${GROK_API_KEY:${XAI_API_KEY:}}
+      model: ${GROK_MODEL:grok-3-mini}
+      api-url: ${GROK_API_URL:https://api.x.ai/v1/chat/completions}
 
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}

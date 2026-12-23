@@ -1,7 +1,7 @@
 package com.ibpa.ai.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ibpa.ai.client.OpenAIClient;
+import com.ibpa.ai.client.AiClient;
 import com.ibpa.common.exception.UnprocessableEntityException;
 import com.ibpa.workflow.model.WorkflowGraph;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -21,7 +21,7 @@ import static org.mockito.Mockito.when;
 class WorkflowGenerationServiceTest {
 
     @Mock
-    private OpenAIClient openAIClient;
+    private AiClient aiClient;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final MeterRegistry meterRegistry = new SimpleMeterRegistry();
@@ -30,7 +30,7 @@ class WorkflowGenerationServiceTest {
 
     @Test
     void generate_withValidResponse_returnsGraph() {
-        service = new WorkflowGenerationService(openAIClient, objectMapper, meterRegistry);
+        service = new WorkflowGenerationService(aiClient, objectMapper, meterRegistry);
 
         String validJson = """
                 {
@@ -44,7 +44,7 @@ class WorkflowGenerationServiceTest {
                 }
                 """;
 
-        when(openAIClient.complete(anyString(), anyString())).thenReturn(validJson);
+        when(aiClient.complete(anyString(), anyString())).thenReturn(validJson);
 
         WorkflowGraph result = service.generate("test prompt");
 
@@ -55,9 +55,9 @@ class WorkflowGenerationServiceTest {
 
     @Test
     void generate_withInvalidResponseTwice_throwsException() {
-        service = new WorkflowGenerationService(openAIClient, objectMapper, meterRegistry);
+        service = new WorkflowGenerationService(aiClient, objectMapper, meterRegistry);
 
-        when(openAIClient.complete(anyString(), anyString())).thenReturn("invalid json");
+        when(aiClient.complete(anyString(), anyString())).thenReturn("invalid json");
 
         assertThrows(UnprocessableEntityException.class, () -> service.generate("test prompt"));
         assertEquals(1, meterRegistry.counter("ai.workflow.generation.failures").count());
@@ -66,7 +66,7 @@ class WorkflowGenerationServiceTest {
 
     @Test
     void generate_withGraphMissingReachableEnd_retriesAndSucceeds() {
-        service = new WorkflowGenerationService(openAIClient, objectMapper, meterRegistry);
+        service = new WorkflowGenerationService(aiClient, objectMapper, meterRegistry);
 
         String unreachableJson = """
                 {
@@ -92,7 +92,7 @@ class WorkflowGenerationServiceTest {
                 }
                 """;
 
-        when(openAIClient.complete(anyString(), anyString()))
+        when(aiClient.complete(anyString(), anyString()))
                 .thenReturn(unreachableJson)
                 .thenReturn(validJson);
 

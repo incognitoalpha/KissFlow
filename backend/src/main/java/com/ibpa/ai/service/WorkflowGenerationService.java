@@ -1,7 +1,7 @@
 package com.ibpa.ai.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ibpa.ai.client.OpenAIClient;
+import com.ibpa.ai.client.AiClient;
 import com.ibpa.common.exception.UnprocessableEntityException;
 import com.ibpa.workflow.model.WorkflowEdge;
 import com.ibpa.workflow.model.WorkflowGraph;
@@ -20,16 +20,16 @@ import java.util.stream.Collectors;
 @Service
 public class WorkflowGenerationService {
 
-    private final OpenAIClient openAIClient;
+    private final AiClient aiClient;
     private final ObjectMapper objectMapper;
     private final MeterRegistry meterRegistry;
     private final Timer generationTimer;
 
     public WorkflowGenerationService(
-            OpenAIClient openAIClient,
+            AiClient aiClient,
             ObjectMapper objectMapper,
             MeterRegistry meterRegistry) {
-        this.openAIClient = openAIClient;
+        this.aiClient = aiClient;
         this.objectMapper = objectMapper;
         this.meterRegistry = meterRegistry;
         this.generationTimer = Timer.builder("ai.workflow.generation")
@@ -58,7 +58,7 @@ public class WorkflowGenerationService {
         String failureMetric = "ai.workflow.generation.failures";
 
         try {
-            String response = openAIClient.complete(SYSTEM_PROMPT, userPrompt);
+            String response = aiClient.complete(SYSTEM_PROMPT, userPrompt);
             ValidationResult firstAttempt = parseAndValidate(response);
 
             if (firstAttempt.graph() == null) {
@@ -66,7 +66,7 @@ public class WorkflowGenerationService {
                 String retryPrompt = userPrompt
                         + "\n\nPrevious response was invalid: " + firstAttempt.error()
                         + ". Return valid JSON matching the schema exactly.";
-                response = openAIClient.complete(SYSTEM_PROMPT, retryPrompt);
+                response = aiClient.complete(SYSTEM_PROMPT, retryPrompt);
                 ValidationResult secondAttempt = parseAndValidate(response);
 
                 if (secondAttempt.graph() == null) {

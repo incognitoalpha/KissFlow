@@ -583,9 +583,10 @@ Use this section to record decisions as they're made so Claude Code always has c
    - Rationale: Covers core auth needs; Google OAuth2 login deferred to Tier 2/3
    - Revisit: Implement when user testing shows demand
 
-6. **OpenAI for AI Generation**
-   - Decision: OpenAI GPT-4 Turbo with JSON mode
-   - Rationale: JSON mode reliability superior to Gemini in testing
+6. **Multi-Provider AI Generation (OpenAI, Gemini, Grok)**
+   - Decision: Select provider via `AI_PROVIDER` (`openai` | `gemini` | `grok`); each provider has its own API key/model/URL config
+   - Rationale: Avoid vendor lock-in while keeping one `AiClient` interface for workflow generation and chat
+   - JSON mode: request JSON output where the provider supports it; workflow graph is still validated and retried once on invalid output
    - Retry logic: Single retry with validation error feedback appended to prompt
 
 7. **Ponytail Development Mode**
@@ -652,6 +653,11 @@ Use this section to record decisions as they're made so Claude Code always has c
    - Frontend route-level code splitting plus tree-shaken ECharts reduced the initial bundle from ~1.45 MB to ~228 KB (gzip ~77 KB); dashboard chunk ~493 KB
    - Runtime verified against Docker PostgreSQL 16: Flyway V1-V3 migrate cleanly, Hibernate `validate` starts, and smoke tests passed for auth (register/login/dup 409), workflow publish/start/advance, task assignment, notifications, audit actor capture, marketplace clone, CORS preflight, and viewer 403
    - Test status: 91 backend tests passing; frontend type-check, lint, build, and 9 tests across 4 files passing
+5. **Multi-provider AI support (Dec 23, 2026)**
+   - Added `AiClient` interface with `OpenAiCompatibleClient` (OpenAI + Grok) and `GeminiClient`; `AiClientConfig` selects provider from `AI_PROVIDER` case-insensitively and fails fast on unknown values
+   - Gemini uses native Generative Language API with `x-goog-api-key` header (keeps key out of URL), configurable `GEMINI_API_URL`/`GEMINI_MODEL` (default `gemini-2.5-flash`)
+   - Grok uses xAI OpenAI-compatible endpoint with `GROK_API_KEY` (fallback `XAI_API_KEY`), default model `grok-3-mini`
+   - Workflow generation and chat now depend on `AiClient`; `.env.example`, `docker-compose.yml`, and test config updated; provider tests added
 
 ### 🔄 Open Questions
 
